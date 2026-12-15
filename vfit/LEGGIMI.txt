@@ -10,18 +10,6 @@ Contenuto della cartella
 L'app deve stare online su un indirizzo https, altrimenti Chrome non la
 propone come installabile. Il modo piu semplice e gratuito:
 
-OPZIONE A - GitHub Pages
-1. Crea un account su github.com e un nuovo repository pubblico (es. "vfit").
-2. Carica TUTTI i file di questa cartella (Add file > Upload files).
-3. Vai in Settings > Pages, scegli "Deploy from a branch", branch "main",
-   cartella "/ (root)", poi Save.
-4. Dopo un minuto circa l'app e su https://TUONOME.github.io/vfit/
-
-OPZIONE B - Netlify Drop
-1. Vai su app.netlify.com/drop
-2. Trascina dentro l'intera cartella.
-3. Ottieni subito un indirizzo https.
-
 Installazione sul telefono
 1. Apri l'indirizzo con Chrome su Android.
 2. Menu dei tre puntini > "Installa app" (oppure "Aggiungi a schermata Home").
@@ -31,11 +19,6 @@ Backup dei dati
 I dati restano solo sul telefono. In fondo all'app, "Backup dei dati" >
 "Esporta backup" crea un file .json da conservare. "Importa backup" lo
 ripristina, anche su un altro telefono.
-
-Se modifichi l'app in futuro
-In sw.js cambia il numero in  const CACHE = 'vfit-v1';  (ad esempio vfit-v2)
-prima di ricaricare i file online, altrimenti i telefoni continuano a usare
-la versione vecchia salvata nella cache.
 
 Nota: la ricerca alimenti e lo scanner di Open Food Facts richiedono internet.
 Tutto il resto funziona anche offline.
