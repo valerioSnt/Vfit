@@ -68,9 +68,26 @@ button,.btn{border:0;border-radius:10px;background:var(--mint);color:#08251b;fon
 .swipe.drag .swipe-bg{visibility:visible}
 .swipe-fg{position:relative;background:var(--panel);touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#29322f;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:12px;font-size:13px;z-index:10;box-shadow:0 6px 20px #0008;white-space:nowrap}
+/* sezioni richiudibili */
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sec-toggle{display:flex;align-items:center;gap:8px;flex:1;min-width:0;background:transparent;color:var(--text);padding:4px 0;text-align:left;border-radius:0;font-family:inherit}
+.sec-title{font-size:17px;font-weight:700}
+.chev{display:inline-block;width:14px;color:var(--muted);font-size:14px;transition:transform .15s}
+.card.closed .chev{transform:rotate(-90deg)}
+.mini{color:#fff;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.card:not(.closed) .mini{display:none}
+.card.closed .sec-head{margin-bottom:0}
+.card.closed .sec-body,.card.closed .head-actions{display:none}
+.gear{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#29322f;color:var(--muted);border:1px solid var(--line);border-radius:10px;flex:none}
+/* tocco sulle voci */
+.swipe-fg.tap{cursor:pointer}.swipe-fg.tap:active{background:#1f2624}
+.food-right .icon-btn{padding:6px 10px}
+.set-chip{cursor:pointer}.set-chip:active{border-color:var(--mint)}
+/* finestre */
+.form-actions.two{display:grid;grid-template-columns:1fr 1fr}
+.goal-row{display:flex;align-items:center;gap:10px}.goal-row input{width:110px;flex:none}.goal-pct{font-size:15px;font-weight:700}
+.ra-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:13px;color:#dce5e0}.ra-row .sub{color:var(--muted);font-size:11px}.ra-row input{width:92px;flex:none;text-align:right}
 /* cronometro */
-.timer-head{display:flex;align-items:center;gap:10px;width:100%;background:transparent;color:var(--text);padding:0;font-size:17px;font-weight:700;text-align:left;border-radius:0}
-.timer-head .t{flex:1}.timer-mini{color:#fff;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.timer-chev{color:var(--muted);font-size:16px}
 .timer-time{font-size:46px;font-weight:800;color:#fff;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:16px 0 14px}
 .timer-actions{display:flex;gap:10px}.timer-actions button{flex:1;padding:12px;font-size:14px}
 .search{margin-bottom:10px}
@@ -117,48 +134,60 @@ dialog::backdrop{background:#000b}
     <div class="day-label" id="dayLabel"></div>
   </section>
 
-  <section class="card">
-    <div class="kcal-head">
-      <div><div class="eyebrow">Calorie</div><div class="big"><span id="kcalNow">0</span> <small>/ <span id="kcalGoal">0</span> kcal</small></div></div>
-      <div class="remaining" id="remaining"></div>
+  <section class="card" data-sec="cal">
+    <div class="sec-head">
+      <button class="sec-toggle" onclick="toggleSec('cal')" aria-expanded="true"><span class="chev">▾</span><span class="sec-title">Calorie</span><span class="mini" id="miniCal"></span></button>
+      <button class="gear head-actions" onclick="openSettings()" aria-label="Obiettivi giornalieri" title="Obiettivi giornalieri"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
-    <div class="track"><div class="fill" id="kcalFill"></div></div>
-    <div class="macros">
-      <div class="macro"><div class="name">Carboidrati</div><div class="amount"><span id="carbNow">0</span><span class="unit"> / <span id="carbGoal">0</span> g</span></div><div class="mini-track"><div class="mini-fill carb" id="carbFill"></div></div></div>
-      <div class="macro"><div class="name">Proteine</div><div class="amount"><span id="proteinNow">0</span><span class="unit"> / <span id="proteinGoal">0</span> g</span></div><div class="mini-track"><div class="mini-fill protein" id="proteinFill"></div></div></div>
-      <div class="macro"><div class="name">Grassi</div><div class="amount"><span id="fatNow">0</span><span class="unit"> / <span id="fatGoal">0</span> g</span></div><div class="mini-track"><div class="mini-fill fat" id="fatFill"></div></div></div>
+    <div class="sec-body">
+      <div class="kcal-head">
+        <div class="big"><span id="kcalNow">0</span> <small>/ <span id="kcalGoal">0</span> kcal</small></div>
+        <div class="remaining" id="remaining"></div>
+      </div>
+      <div class="track"><div class="fill" id="kcalFill"></div></div>
+      <div class="macros">
+        <div class="macro"><div class="name">Carboidrati</div><div class="amount"><span id="carbNow">0</span><span class="unit"> / <span id="carbGoal">0</span> g</span></div><div class="mini-track"><div class="mini-fill carb" id="carbFill"></div></div></div>
+        <div class="macro"><div class="name">Proteine</div><div class="amount"><span id="proteinNow">0</span><span class="unit"> / <span id="proteinGoal">0</span> g</span></div><div class="mini-track"><div class="mini-fill protein" id="proteinFill"></div></div></div>
+        <div class="macro"><div class="name">Grassi</div><div class="amount"><span id="fatNow">0</span><span class="unit"> / <span id="fatGoal">0</span> g</span></div><div class="mini-track"><div class="mini-fill fat" id="fatFill"></div></div></div>
+      </div>
     </div>
   </section>
 
-  <section class="card">
-    <div class="section-head"><h2>Alimentazione</h2></div>
-    <div id="meals"></div>
+  <section class="card" data-sec="food">
+    <div class="sec-head">
+      <button class="sec-toggle" onclick="toggleSec('food')" aria-expanded="true"><span class="chev">▾</span><span class="sec-title">Alimentazione</span><span class="mini" id="miniFood"></span></button>
+    </div>
+    <div class="sec-body"><div id="meals"></div></div>
   </section>
 
-  <section class="card" id="timerCard">
-    <button class="timer-head" id="timerHead" onclick="timerOpenToggle()" aria-expanded="true"><span class="t">Cronometro</span><span class="timer-mini" id="timerMini"></span><span class="timer-chev" id="timerChev">▾</span></button>
-    <div id="timerBody">
+  <section class="card" data-sec="timer">
+    <div class="sec-head">
+      <button class="sec-toggle" onclick="toggleSec('timer')" aria-expanded="true"><span class="chev">▾</span><span class="sec-title">Cronometro</span><span class="mini" id="miniTimer"></span></button>
+    </div>
+    <div class="sec-body">
       <div class="timer-time" id="timerText">00:00</div>
       <div class="timer-actions"><button id="timerGo" onclick="timerToggle()">Start</button><button onclick="timerReset()">Restart</button></div>
     </div>
   </section>
 
-  <section class="card">
-    <div class="section-head"><h2>Allenamento</h2><div class="actions"><button class="btn-secondary btn-small" onclick="openTemplates()">Schede</button><button class="btn-secondary btn-small" onclick="openWorkout(null)">+ Esercizio</button></div></div>
-    <div id="workout"></div>
+  <section class="card" data-sec="train">
+    <div class="sec-head">
+      <button class="sec-toggle" onclick="toggleSec('train')" aria-expanded="true"><span class="chev">▾</span><span class="sec-title">Allenamento</span><span class="mini" id="miniTrain"></span></button>
+      <div class="actions head-actions"><button class="btn-small" onclick="openTemplates()">Schede</button><button class="btn-small" onclick="openWorkout(null)">+ Esercizio</button></div>
+    </div>
+    <div class="sec-body"><div id="workout"></div></div>
   </section>
 
-  <section class="card">
-    <div class="section-head"><h2>Obiettivi giornalieri</h2><button class="btn-secondary btn-small" onclick="openSettings()">Modifica</button></div>
-    <div class="muted" id="goalsSummary"></div>
-    <div class="muted" style="margin-top:4px">Valgono per tutti i giorni.</div>
-  </section>
-  <section class="card">
-    <div class="section-head"><h2>Backup dei dati</h2></div>
-    <div class="muted">I dati sono salvati solo su questo dispositivo. Esporta un file di backup per non perderli se disinstalli l’app o cambi telefono.</div>
-    <div class="actions" style="margin-top:12px"><button class="btn-secondary btn-small" onclick="exportData()">Esporta backup</button><button class="btn-secondary btn-small" onclick="$('importFile').click()">Importa backup</button></div>
-    <div class="muted" id="backupInfo" style="margin-top:8px"></div>
-    <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importData(this)">
+  <section class="card" data-sec="backup">
+    <div class="sec-head">
+      <button class="sec-toggle" onclick="toggleSec('backup')" aria-expanded="true"><span class="chev">▾</span><span class="sec-title">Backup dei dati</span></button>
+    </div>
+    <div class="sec-body">
+      <div class="muted">I dati sono salvati solo su questo dispositivo. Esporta un file di backup per non perderli se disinstalli l’app o cambi telefono.</div>
+      <div class="actions" style="margin-top:12px"><button class="btn-secondary btn-small" onclick="exportData()">Esporta backup</button><button class="btn-secondary btn-small" onclick="$('importFile').click()">Importa backup</button></div>
+      <div class="muted" id="backupInfo" style="margin-top:8px"></div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importData(this)">
+    </div>
   </section>
 </div>
 
@@ -206,7 +235,7 @@ dialog::backdrop{background:#000b}
 <dialog id="qtyDialog">
  <div class="modal-head"><h3 id="qtyTitle"></h3><button class="icon-btn" onclick="closeDialog('qtyDialog')">✕</button></div>
  <div class="muted" id="qtyInfo"></div>
- <label>Quantità (g)</label><input id="qtyInput" type="number" min="1" step="1" inputmode="decimal" oninput="updatePreview()">
+ <label>Quantità (g)</label><input id="qtyInput" type="number" min="1" step="1" inputmode="decimal" oninput="updatePreview()" onkeydown="if(event.key==='Enter')confirmQty()">
  <div id="qtyPortion" style="margin-top:8px"></div>
  <div class="muted" id="qtyPreview" style="margin-top:8px"></div>
  <div id="qtyMealWrap"><label>Pasto</label><select id="qtyMeal"></select></div>
@@ -266,12 +295,33 @@ dialog::backdrop{background:#000b}
 <!-- Obiettivi -->
 <dialog id="settingsDialog">
  <div class="modal-head"><h3>Obiettivi giornalieri</h3><button class="icon-btn" onclick="closeDialog('settingsDialog')">✕</button></div>
- <div class="muted">Imposta i macro: le calorie vengono calcolate da sole (4 kcal/g carboidrati e proteine, 9 kcal/g grassi).</div>
- <label>Carboidrati (g)</label><input id="sCarb" type="number" min="0" inputmode="decimal" oninput="calcGoal()">
- <label>Proteine (g)</label><input id="sProtein" type="number" min="0" inputmode="decimal" oninput="calcGoal()">
- <label>Grassi (g)</label><input id="sFat" type="number" min="0" inputmode="decimal" oninput="calcGoal()">
+ <div class="muted">Imposta i grammi di ogni macro: calorie e percentuali (sulle calorie totali) si calcolano da sole, con 4 kcal/g per carboidrati e proteine e 9 kcal/g per i grassi. Valgono per tutti i giorni.</div>
+ <label class="mc">Carboidrati</label>
+ <div class="goal-row"><input id="sCarb" type="number" min="0" inputmode="decimal" oninput="calcGoal()"><span class="goal-pct mc" id="pCarb"></span></div>
+ <label class="mp">Proteine</label>
+ <div class="goal-row"><input id="sProtein" type="number" min="0" inputmode="decimal" oninput="calcGoal()"><span class="goal-pct mp" id="pProtein"></span></div>
+ <label class="mf">Grassi</label>
+ <div class="goal-row"><input id="sFat" type="number" min="0" inputmode="decimal" oninput="calcGoal()"><span class="goal-pct mf" id="pFat"></span></div>
  <div class="kcal-calc" id="sKcal"></div>
  <div class="form-actions"><button class="btn-secondary" onclick="closeDialog('settingsDialog')">Annulla</button><button onclick="saveSettings()">Salva</button></div>
+</dialog>
+
+<!-- Ricetta aggiunta a un pasto -->
+<dialog id="raDialog">
+ <div class="modal-head"><h3 id="raTitle"></h3><button class="icon-btn" onclick="closeDialog('raDialog')">✕</button></div>
+ <div class="grid2"><div><label>Porzioni</label><input id="raServ" type="number" min="0" step="any" inputmode="decimal" oninput="raScale()" onfocus="this.select()"></div><div><label>Pasto</label><select id="raMeal"></select></div></div>
+ <label>Ingredienti (puoi cambiare i grammi)</label>
+ <div id="raItems"></div>
+ <div class="summary" id="raSummary"></div>
+ <label class="check"><input type="checkbox" id="raSave"> Salva le modifiche nella ricetta</label>
+ <div class="form-actions two"><button onclick="raAdd(false)">Come voce unica</button><button onclick="raAdd(true)">Come ingredienti</button></div>
+</dialog>
+
+<!-- Serie -->
+<dialog id="setDialog">
+ <div class="modal-head"><h3 id="setTitle"></h3><button class="icon-btn" onclick="closeDialog('setDialog')">✕</button></div>
+ <div class="grid2"><div><label>Ripetizioni</label><input id="setReps" type="number" min="0" inputmode="numeric" onfocus="this.select()" onkeydown="if(event.key==='Enter')saveSet()"></div><div><label>Peso (kg)</label><input id="setWeight" type="number" min="0" step=".5" inputmode="decimal" placeholder="Facoltativo" onfocus="this.select()" onkeydown="if(event.key==='Enter')saveSet()"></div></div>
+ <div class="form-actions"><button class="btn-secondary" onclick="closeDialog('setDialog')">Annulla</button><button onclick="saveSet()">Salva</button></div>
 </dialog>
 
 <script>
@@ -304,10 +354,19 @@ function filt(list,q){
  for(const x of list){const n=norm(x.name);if(n.startsWith(q))a.push(x);else if(n.split(/[\s,.\-\/()]+/).some(w=>w.startsWith(q)))b.push(x)}
  return a.concat(b);
 }
+function qkey(n){return norm(n).trim()}
+/* percentuale delle calorie per macro, arrotondata in modo che la somma faccia 100 */
+function pcts(c,p,f){
+ const k=[c*4,p*4,f*9],t=k[0]+k[1]+k[2];if(!t)return[0,0,0];
+ const raw=k.map(x=>x/t*100),fl=raw.map(Math.floor);
+ let rest=100-fl.reduce((a,b)=>a+b,0);
+ raw.map((x,i)=>[x-fl[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,rest).forEach(([,i])=>fl[i]++);
+ return fl;
+}
 function totals(list){return list.reduce((a,f)=>{const q=f.qty/100;a.kcal+=f.kcal*q;a.protein+=f.protein*q;a.carb+=f.carb*q;a.fat+=f.fat*q;return a},{kcal:0,protein:0,carb:0,fat:0})}
 
 /* ---------- dati ---------- */
-const defaults=()=>({goals:{carb:320,protein:100,fat:60},days:{},favorites:[],recipes:[],templates:[]});
+const defaults=()=>({goals:{carb:320,protein:100,fat:60},days:{},favorites:[],recipes:[],templates:[],lastQty:{}});
 function load(){
  let d=defaults();
  try{
@@ -322,6 +381,7 @@ function load(){
    }
   }
  }catch(e){}
+ if(!d.lastQty||typeof d.lastQty!=='object')d.lastQty={};
  return d;
 }
 let db=load(), cur=todayKey();
@@ -355,16 +415,18 @@ function render(){
  $('remaining').classList.toggle('over',over);$('kcalFill').classList.toggle('over',over);
  progress('kcalFill',t.kcal,gk);
  for(const k of ['carb','protein','fat']){$(k+'Now').textContent=fmt(t[k]);$(k+'Goal').textContent=g[k];progress(k+'Fill',t[k],g[k])}
- $('goalsSummary').textContent=`${g.carb} g carboidrati · ${g.protein} g proteine · ${g.fat} g grassi = ${int(gk)} kcal`;
- renderCalendar();renderMeals();renderWorkout();
+  renderCalendar();renderMeals();renderWorkout();
  $('backupInfo').textContent=db.lastBackup?'Ultimo backup: '+parseKey(db.lastBackup).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'Nessun backup ancora esportato.';
+ $('miniCal').textContent=int(t.kcal)+' / '+int(gk)+' kcal';
+ $('miniFood').textContent=int(t.kcal)+' kcal';
+ const nw=d.workouts.length;$('miniTrain').textContent=nw?nw+(nw===1?' esercizio':' esercizi'):'';
 }
 function renderMeals(){
  const foods=day().foods;
  $('meals').innerHTML=MEALS.map(m=>{
   const list=foods.map((f,i)=>({...f,i})).filter(f=>f.meal===m);
   const sum=list.reduce((s,f)=>s+f.kcal*f.qty/100,0);
-  return `<div class="meal"><div class="meal-title"><span>${m}</span><span class="meal-right"><span class="meal-total"><span class="mk">${int(sum)} kcal</span></span><button class="plus" onclick="openPicker('${m}')" aria-label="Aggiungi a ${m}">+</button></span></div>${list.length?list.map(f=>`<div class="swipe" data-kind="food" data-i="${f.i}"><div class="swipe-bg">Elimina</div><div class="swipe-fg food-row"><div>${esc(f.name)}<div class="sub">${foodLine(f,f.qty)}</div></div><div class="food-right"><button class="icon-btn" title="Modifica" onclick="editFood(${f.i})">✎</button><button class="icon-btn" title="Elimina" onclick="removeFood(${f.i})">×</button></div></div></div>`).join(''):'<div class="empty">Nessun alimento inserito</div>'}</div>`}).join('');
+  return `<div class="meal"><div class="meal-title"><span>${m}</span><span class="meal-right"><span class="meal-total"><span class="mk">${int(sum)} kcal</span></span><button class="plus" onclick="openPicker('${m}')" aria-label="Aggiungi a ${m}">+</button></span></div>${list.length?list.map(f=>`<div class="swipe" data-kind="food" data-i="${f.i}"><div class="swipe-bg">Elimina</div><div class="swipe-fg food-row tap" onclick="editFood(${f.i})"><div>${esc(f.name)}<div class="sub">${foodLine(f,f.qty)}</div></div><div class="food-right"><button class="icon-btn" title="Elimina" onclick="event.stopPropagation();removeFood(${f.i})">×</button></div></div></div>`).join(''):'<div class="empty">Nessun alimento inserito</div>'}</div>`}).join('');
 }
 function removeFood(i){ask('Eliminare questo alimento?',()=>{day().foods.splice(i,1);persist()})}
 
@@ -467,7 +529,7 @@ function openQty(food,mode,idx){
  const edit=mode==='edit',rec=!edit&&pickCtx.type==='recipe';
  $('qtyTitle').textContent=food.name;
  $('qtyInfo').innerHTML='Per '+mline(100,food.carb,food.protein,food.fat,food.kcal);
- $('qtyInput').value=edit?food.qty:(food.portion||100);
+ $('qtyInput').value=edit?food.qty:(db.lastQty[qkey(food.name)]||food.portion||100);
  $('qtyPortion').innerHTML=food.portion?`<button class="btn-secondary btn-small" onclick="usePortion()">1 porzione ≈ ${food.portion} g</button>`:'';
  $('qtyMealWrap').hidden=rec;
  $('qtyMeal').value=edit?food.meal:pickCtx.meal||'Pranzo';
@@ -476,6 +538,7 @@ function openQty(food,mode,idx){
  $('qtyOk').textContent=edit?'Salva':'Aggiungi';
  updatePreview();
  $('qtyDialog').showModal();
+ $('qtyInput').focus();$('qtyInput').select();
 }
 function usePortion(){$('qtyInput').value=qtyCtx.food.portion;updatePreview()}
 function updatePreview(){const f=qtyCtx.food,q=Number($('qtyInput').value)||0,k=q/100;$('qtyPreview').innerHTML=mline(q,f.carb*k,f.protein*k,f.fat*k,f.kcal*k)}
@@ -483,8 +546,9 @@ function confirmQty(){
  const qty=Number($('qtyInput').value);
  if(!(qty>0)){$('qtyInput').focus();return}
  const {food,mode,idx}=qtyCtx;
- if(mode==='edit'){const e=day().foods[idx];e.qty=qty;e.meal=$('qtyMeal').value;closeDialog('qtyDialog');persist();return}
+ if(mode==='edit'){const e=day().foods[idx];e.qty=qty;db.lastQty[qkey(e.name)]=qty;e.meal=$('qtyMeal').value;closeDialog('qtyDialog');persist();return}
  const base={name:food.name,kcal:food.kcal,protein:food.protein,carb:food.carb,fat:food.fat};
+ db.lastQty[qkey(food.name)]=qty;
  if($('qtyFav').checked&&!$('qtyFavWrap').hidden)db.favorites.push({id:uid(),...base});
  if(pickCtx.type==='recipe'){recipeCtx.items.push({...base,qty});closeDialog('qtyDialog');save();renderRecipeBody();return}
  ensureDay().foods.push({id:uid(),...base,qty,meal:$('qtyMeal').value});
@@ -505,8 +569,61 @@ function renderRecList(){
 }
 function pickRecipe(id){
  const r=db.recipes.find(x=>x.id===id);if(!r)return;
- const i=recipeInfo(r);
- choose({name:r.name,kcal:i.per100.kcal,protein:i.per100.protein,carb:i.per100.carb,fat:i.per100.fat,portion:Math.round(i.portion),recipeId:r.id});
+ closeDialog('pickDialog');openRecipeAdd(r,pickCtx.meal||'Pranzo');
+}
+/* ricetta aggiunta a un pasto: grammi modificabili, come voce unica o come singoli ingredienti */
+let ra=null;
+$('raMeal').innerHTML=MEALS.map(m=>`<option>${m}</option>`).join('');
+function r1(x){return Math.round(x*10)/10}
+function openRecipeAdd(r,meal){
+ const sv=Math.max(1,r.servings||1);
+ ra={r,p:1,g:r.items.map(it=>r1(it.qty/sv))};
+ $('raTitle').textContent=r.name;
+ $('raServ').value=1;$('raMeal').value=meal;$('raSave').checked=false;
+ $('raItems').innerHTML=r.items.map((it,i)=>`<div class="ra-row"><div><div>${esc(it.name)}</div><div class="sub" id="raSub${i}"></div></div><input type="number" min="0" step="any" inputmode="decimal" id="raG${i}" value="${ra.g[i]}" oninput="raEdit(${i})" onfocus="this.select()"></div>`).join('');
+ raRefresh();
+ $('raDialog').showModal();
+}
+function raTotals(){
+ const {r,g}=ra;let k=0,p=0,c=0,f=0,s=0;
+ r.items.forEach((it,i)=>{const q=(g[i]||0)/100;k+=it.kcal*q;p+=it.protein*q;c+=it.carb*q;f+=it.fat*q;s+=g[i]||0});
+ const raw=r.items.reduce((a,it)=>a+it.qty,0);
+ const w=r.finalWeight>0&&raw>0?r.finalWeight*s/raw:s;
+ return{kcal:k,protein:p,carb:c,fat:f,sum:s,w};
+}
+function raRefresh(){
+ ra.r.items.forEach((it,i)=>{$('raSub'+i).innerHTML=foodLine(it,ra.g[i])});
+ const t=raTotals();
+ $('raSummary').innerHTML='<b>Totale</b><br>'+mline(t.w,t.carb,t.protein,t.fat,t.kcal);
+}
+function raEdit(i){ra.g[i]=Math.max(0,Number($('raG'+i).value)||0);raRefresh()}
+function raScale(){
+ const np=Number($('raServ').value);if(!(np>0))return;
+ const f=np/ra.p;ra.p=np;
+ ra.g=ra.g.map(x=>r1(x*f));
+ ra.r.items.forEach((_,i)=>{$('raG'+i).value=ra.g[i]});
+ raRefresh();
+}
+function raAdd(asIngredients){
+ const {r,g}=ra,meal=$('raMeal').value;
+ if(!g.some(x=>x>0)){notify('Inserisci i grammi di almeno un ingrediente.');return}
+ const t=raTotals(),d=ensureDay();
+ if(asIngredients){
+  r.items.forEach((it,i)=>{if(g[i]>0)d.foods.push({id:uid(),name:it.name,kcal:it.kcal,protein:it.protein,carb:it.carb,fat:it.fat,qty:g[i],meal})});
+ }else{
+  const w=r1(t.w)||1,z=100/w;
+  d.foods.push({id:uid(),name:r.name,kcal:t.kcal*z,protein:t.protein*z,carb:t.carb*z,fat:t.fat*z,qty:w,meal});
+ }
+ if($('raSave').checked){
+  const sv=Math.max(1,r.servings||1),raw=r.items.reduce((a,it)=>a+it.qty,0);
+  const items=r.items.map((it,i)=>({...it,qty:r1(g[i]*sv/ra.p)})).filter(it=>it.qty>0);
+  if(items.length){
+   const nraw=items.reduce((a,it)=>a+it.qty,0);
+   if(r.finalWeight>0&&raw>0)r.finalWeight=r1(r.finalWeight*nraw/raw);
+   r.items=items;
+  }
+ }
+ closeDialog('raDialog');persist();
 }
 function delRecipe(id){ask('Eliminare questa ricetta? Gli alimenti già nel diario restano.',()=>{db.recipes=db.recipes.filter(r=>r.id!==id);save();renderRecList()})}
 function newRecipe(id){pickBackup=pickCtx;closeDialog('pickDialog');openRecipe(id)}
@@ -538,7 +655,7 @@ $('recipeDialog').addEventListener('close',()=>{if(pickBackup){pickCtx=pickBacku
 let wkEdit=null;
 function renderWorkout(){
  const w=day().workouts;
- $('workout').innerHTML=w.length?w.map((e,i)=>`<div class="swipe wk" data-kind="wk" data-i="${i}"><div class="swipe-bg">Elimina</div><div class="swipe-fg workout-ex"><div class="ex-title"><span>${esc(e.name)}</span><span><button class="icon-btn" onclick="openWorkout(${i})" title="Modifica">✎</button><button class="icon-btn" onclick="removeWorkout(${i})" title="Elimina">×</button></span></div><div class="sets">${e.sets.map((s,j)=>`<span class="set-chip">Serie ${j+1}: <b>${s.reps||0}</b> rep${s.weight!==''&&s.weight!=null?' · '+esc(s.weight)+' kg':''}</span>`).join('')}</div></div></div>`).join(''):'<div class="empty">Nessun esercizio registrato. Aggiungine uno o carica una scheda.</div>';
+ $('workout').innerHTML=w.length?w.map((e,i)=>`<div class="swipe wk" data-kind="wk" data-i="${i}"><div class="swipe-bg">Elimina</div><div class="swipe-fg workout-ex tap" onclick="openWorkout(${i})"><div class="ex-title"><span>${esc(e.name)}</span><span><button class="icon-btn" onclick="event.stopPropagation();removeWorkout(${i})" title="Elimina">×</button></span></div><div class="sets">${e.sets.map((s,j)=>`<span class="set-chip" role="button" onclick="event.stopPropagation();openSet(${i},${j})">Serie ${j+1}: <b>${s.reps||0}</b> rep${s.weight!==''&&s.weight!=null?' · '+esc(s.weight)+' kg':''}</span>`).join('')}</div></div></div>`).join(''):'<div class="empty">Nessun esercizio registrato. Aggiungine uno o carica una scheda.</div>';
 }
 function openWorkout(i){
  wkEdit=i;
@@ -564,6 +681,21 @@ function saveWorkout(){
  closeDialog('workoutDialog');persist();
 }
 function removeWorkout(i){ask('Eliminare questo esercizio?',()=>{day().workouts.splice(i,1);persist()})}
+/* modifica di una singola serie */
+let setCtx=null;
+function openSet(i,j){
+ const e=day().workouts[i];if(!e||!e.sets[j])return;
+ const s=e.sets[j];setCtx={i,j};
+ $('setTitle').textContent=e.name+' · Serie '+(j+1);
+ $('setReps').value=s.reps||0;$('setWeight').value=s.weight??'';
+ $('setDialog').showModal();$('setReps').focus();$('setReps').select();
+}
+function saveSet(){
+ const c=setCtx||{},e=day().workouts[c.i];
+ if(!e||!e.sets[c.j]){closeDialog('setDialog');return}
+ e.sets[c.j]={reps:Number($('setReps').value)||0,weight:$('setWeight').value};
+ closeDialog('setDialog');persist();
+}
 
 /* schede */
 function openTemplates(){$('tplSearch').value='';renderTemplates();$('tplName').value='';$('tplDialog').showModal()}
@@ -590,7 +722,11 @@ function saveTemplate(){
 
 /* ---------- obiettivi ---------- */
 function openSettings(){const g=db.goals;$('sCarb').value=g.carb;$('sProtein').value=g.protein;$('sFat').value=g.fat;calcGoal();$('settingsDialog').showModal()}
-function calcGoal(){$('sKcal').textContent='= '+int(goalKcal({carb:Number($('sCarb').value)||0,protein:Number($('sProtein').value)||0,fat:Number($('sFat').value)||0}))+' kcal'}
+function calcGoal(){
+ const c=Number($('sCarb').value)||0,p=Number($('sProtein').value)||0,f=Number($('sFat').value)||0,pc=pcts(c,p,f);
+ $('pCarb').textContent='g · '+pc[0]+'%';$('pProtein').textContent='g · '+pc[1]+'%';$('pFat').textContent='g · '+pc[2]+'%';
+ $('sKcal').textContent='= '+int(goalKcal({carb:c,protein:p,fat:f}))+' kcal';
+}
 function saveSettings(){
  const g={carb:Number($('sCarb').value),protein:Number($('sProtein').value),fat:Number($('sFat').value)};
  if(Object.values(g).some(v=>!Number.isFinite(v)||v<0)||goalKcal(g)===0){notify('Inserisci obiettivi validi.');return}
@@ -618,6 +754,7 @@ function importData(input){
    if(!d||typeof d!=='object'||typeof d.days!=='object'||!d.goals)throw new Error('formato');
    incoming={...defaults(),...d,goals:{...defaults().goals,...d.goals}};
    for(const k of ['favorites','recipes','templates'])if(!Array.isArray(incoming[k]))incoming[k]=[];
+   if(!incoming.lastQty||typeof incoming.lastQty!=='object')incoming.lastQty={};
   }catch(e){notify('Il file non sembra un backup di Vfit.');return}
   ask('Sostituire tutti i dati attuali con quelli del backup?',()=>{db=incoming;persist();notify('Backup importato.')},'Importa');
  };
@@ -644,7 +781,8 @@ function swipeDelete(wrap){
  });
 }
 function initSwipe(root){
- let st=null;
+ let st=null,swallow=false;
+ root.addEventListener('click',e=>{if(swallow){e.stopPropagation();e.preventDefault()}},true);
  root.addEventListener('pointerdown',e=>{
   const fg=e.target.closest('.swipe-fg');
   if(!fg||e.button>0)return;
@@ -667,6 +805,7 @@ function initSwipe(root){
   if(!st||e.pointerId!==st.id)return;
   const s=st;st=null;
   if(!s.drag)return;
+  swallow=true;setTimeout(()=>{swallow=false},150);
   const w=s.wrap.offsetWidth,th=Math.min(110,w*0.4);
   s.fg.style.transition='transform .18s ease';
   if(e.type==='pointerup'&&s.dx<=-th){
@@ -684,13 +823,12 @@ initSwipe($('meals'));initSwipe($('workout'));
 
 /* ---------- cronometro ---------- */
 const TKEY='vfit-timer';
-let timer={elapsed:0,startedAt:null,open:true},tick=null;
+let timer={elapsed:0,startedAt:null},tick=null;
 try{
  const t=JSON.parse(localStorage.getItem(TKEY)||'null');
  if(t&&typeof t==='object'){
   if(Number.isFinite(t.elapsed)&&t.elapsed>=0)timer.elapsed=t.elapsed;
   if(Number.isFinite(t.startedAt)&&t.startedAt<=Date.now())timer.startedAt=t.startedAt;
-  if(typeof t.open==='boolean')timer.open=t.open;
  }
 }catch(e){}
 function timerMs(){return timer.elapsed+(timer.startedAt?Date.now()-timer.startedAt:0)}
@@ -700,10 +838,7 @@ function timerRender(){
  const ms=timerMs(),txt=fmtTime(ms);
  $('timerText').textContent=txt;
  $('timerGo').textContent=timer.startedAt?'Pausa':'Start';
- $('timerBody').hidden=!timer.open;
- $('timerChev').textContent=timer.open?'▾':'▸';
- $('timerHead').setAttribute('aria-expanded',String(timer.open));
- $('timerMini').textContent=(!timer.open&&ms>0)?txt:'';
+ $('miniTimer').textContent=ms>0?txt:'';
 }
 function timerLoop(){clearInterval(tick);tick=timer.startedAt?setInterval(timerRender,250):null}
 function timerToggle(){
@@ -711,10 +846,22 @@ function timerToggle(){
  timerSave();timerLoop();timerRender();
 }
 function timerReset(){timer.elapsed=0;timer.startedAt=null;timerSave();timerLoop();timerRender()}
-function timerOpenToggle(){timer.open=!timer.open;timerSave();timerRender()}
+
+/* ---------- sezioni richiudibili ---------- */
+const UKEY='vfit-ui';
+let ui={closed:{}};
+try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u&&u.closed&&typeof u.closed==='object')ui.closed=u.closed}catch(e){}
+function applyUi(){
+ document.querySelectorAll('[data-sec]').forEach(el=>{
+  const c=!!ui.closed[el.dataset.sec];
+  el.classList.toggle('closed',c);
+  const b=el.querySelector('.sec-toggle');if(b)b.setAttribute('aria-expanded',String(!c));
+ });
+}
+function toggleSec(id){ui.closed[id]=!ui.closed[id];try{localStorage.setItem(UKEY,JSON.stringify(ui))}catch(e){}applyUi()}
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();timerRender()}});
-render();timerLoop();timerRender();
+applyUi();render();timerLoop();timerRender();
 
 /* ---------- uso offline (service worker) ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){

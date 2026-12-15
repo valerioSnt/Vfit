@@ -1,6 +1,6 @@
 // Service worker di Vfit: l'app funziona offline.
 // Prima prova la rete (così gli aggiornamenti arrivano subito), se manca la connessione usa la copia salvata.
-const CACHE = 'vfit-v2';
+const CACHE = 'vfit-v3';
 const FILES = [
   './',
   './index.html',
