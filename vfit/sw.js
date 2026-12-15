@@ -1,6 +1,6 @@
 // Service worker di Vfit: l'app funziona offline.
-// Quando modifichi i file dell'app, cambia il numero di versione qui sotto.
-const CACHE = 'vfit-v1';
+// Prima prova la rete (così gli aggiornamenti arrivano subito), se manca la connessione usa la copia salvata.
+const CACHE = 'vfit-v2';
 const FILES = [
   './',
   './index.html',
@@ -30,11 +30,12 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // Le richieste a Open Food Facts vanno sempre in rete, mai in cache.
   if (url.origin !== self.location.origin) return;
-  // Prima la cache, poi la rete; i file nuovi vengono salvati per la volta dopo.
   e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))
+    }).catch(() =>
+      caches.match(req, { ignoreSearch: true }).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))
+    )
   );
 });
