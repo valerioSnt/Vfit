@@ -117,6 +117,9 @@ button.cd.today:not(.sel){border-color:var(--mint)}
 .sets{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
 .set-chip{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;color:#dce5e0}.set-chip b{color:var(--mint);font-weight:700}.set-chip b.rp{color:#fff;font-weight:800}
 
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 2px #4ce6b033}
+button:focus{outline:none}button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+*{-webkit-tap-highlight-color:transparent}
 input,select{width:100%;background:#111716;border:1px solid #3a4540;border-radius:9px;padding:10px;color:var(--text);font:inherit;min-width:0}
 label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
 .check{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14px;margin-top:14px}.check input{width:auto}
@@ -212,7 +215,7 @@ dialog::backdrop{background:#000b}
       <div class="muted">I dati sono salvati solo su questo dispositivo. Esporta un file di backup per non perderli se disinstalli l’app o cambi telefono.</div>
       <div class="actions" style="margin-top:12px"><button class="btn-secondary btn-small" onclick="exportData()">Esporta backup</button><button class="btn-secondary btn-small" onclick="$('importFile').click()">Importa backup</button></div>
       <div class="muted" id="backupInfo" style="margin-top:8px"></div>
-      <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importData(this)">
+      <input type="file" id="importFile" hidden onchange="importData(this)">
     </div>
   </section>
 </div>
@@ -545,7 +548,32 @@ function isFav(f){return db.favorites.some(x=>x.name===f.name&&x.kcal===f.kcal&&
 
 /* ricerca online + scanner */
 let scannerStream=null, scannerActive=false;
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+async function nativeScan(){
+ const st=$('foodStatus'),BS=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.BarcodeScanner;
+ if(!BS){st.textContent='Scanner non disponibile. Inserisci il codice a barre nel campo di ricerca.';return}
+ try{
+  const av=await BS.isGoogleBarcodeScannerModuleAvailable();
+  if(!av.available){
+   st.textContent='Preparazione dello scanner (solo la prima volta)…';
+   await new Promise((ok,ko)=>{
+    let h,t=setTimeout(()=>{try{h&&h.remove()}catch(_){}ko(new Error('timeout'))},120000);
+    BS.addListener('googleBarcodeScannerModuleInstallProgress',e=>{
+     if(e.state===4){clearTimeout(t);ok()}else if(e.state===3||e.state===5){clearTimeout(t);ko(new Error('install'))}
+    }).then(x=>{h=x;return BS.installGoogleBarcodeScannerModule()}).catch(ko);
+   });
+  }
+  st.textContent='';
+  const r=await BS.scan({formats:['Ean13','Ean8','UpcA','UpcE']});
+  const code=r&&r.barcodes&&r.barcodes[0]&&r.barcodes[0].rawValue;
+  if(code){$('foodQuery').value=code;lookupFood()}
+ }catch(e){
+  const m=String(e&&e.message||e);
+  st.textContent=/cancel/i.test(m)?'':'Scanner non disponibile in questo momento. Inserisci il codice a barre nel campo di ricerca.';
+ }
+}
 async function startScanner(){
+ if(NATIVE){nativeScan();return}
  const video=$('scannerVideo');
  if(!('BarcodeDetector' in window)){$('foodStatus').textContent='Scanner non supportato da questo browser. Inserisci il codice a barre nel campo di ricerca.';return}
  if(!navigator.mediaDevices?.getUserMedia){$('foodStatus').textContent='Fotocamera non disponibile in questo browser.';return}
@@ -894,8 +922,17 @@ function saveSettings(){
 }
 
 /* ---------- backup ---------- */
-function exportData(){
+async function exportData(){
  db.lastBackup=todayKey();save();
+ if(NATIVE){
+  try{
+   const P=Capacitor.Plugins,w=await P.Filesystem.writeFile({path:'vfit-backup-'+todayKey()+'.json',data:JSON.stringify({app:'vfit',version:1,data:db},null,1),directory:'CACHE',encoding:'utf8'});
+   await P.Share.share({title:'Backup Vfit',dialogTitle:'Salva il backup (Drive, File…)',files:[w.uri]});
+  }catch(e){
+   if(!/cancel/i.test(String(e&&e.message||e)))notify('Non sono riuscito a salvare il backup. Riprova.');
+  }
+  render();return;
+ }
  const blob=new Blob([JSON.stringify({app:'vfit',version:1,data:db},null,1)],{type:'application/json'});
  const a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download='vfit-backup-'+todayKey()+'.json';
