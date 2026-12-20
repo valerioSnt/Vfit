@@ -1,0 +1,11 @@
+{
+  "appId": "com.valeriosnt.vfit",
+  "appName": "Vfit",
+  "webDir": "../vfit",
+  "android": {
+    "backgroundColor": "#101313"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
