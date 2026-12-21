@@ -34,6 +34,14 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Lettore di codici a barre (copia nell'app)
+        working-directory: android-app
+        run: |
+          cp node_modules/barcode-detector/dist/iife/polyfill.min.js ../vfit/barcode-polyfill.js
+          find node_modules -name 'zxing_reader*.wasm' -exec cp {} ../vfit/ \;
+          ls -la ../vfit | grep -i "wasm\|polyfill"
+          npx cap sync android
+
       - name: Icone, nome e versione
         working-directory: android-app
         run: |
