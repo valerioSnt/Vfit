@@ -24,8 +24,13 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-a
 .muted{color:var(--muted);font-size:12px}
 
 /* calendario */
-.cal-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
-.cal-month{font-weight:700;text-transform:capitalize;flex:1;text-align:center}
+.cal-head{display:flex;justify-content:center;margin-bottom:10px}
+button.cal-month{background:transparent;color:var(--text);font-weight:700;font-size:16px;text-transform:capitalize;text-align:center;padding:6px 18px;border-radius:10px;width:100%}
+button.cal-month:active{background:var(--panel2)}
+.week{touch-action:pan-y}
+@keyframes weekIn{from{opacity:0;transform:translateX(var(--wx,24px))}to{opacity:1;transform:none}}
+.week.slide{animation:weekIn .18s ease-out}
+@media (prefers-reduced-motion:reduce){.week.slide{animation:none}}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 button.day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500;border-radius:12px}
 button.day span{font-size:11px;color:var(--muted)}button.day b{font-size:16px}
@@ -147,10 +152,7 @@ dialog::backdrop{background:#000b}
 
   <section class="card">
     <div class="cal-head">
-      <button class="icon-btn" onclick="shiftWeek(-1)" aria-label="Settimana precedente">‹</button>
-      <div class="cal-month" id="calMonth"></div>
-      <button class="gear" onclick="openCal()" aria-label="Apri il calendario" title="Calendario"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
-      <button class="icon-btn" onclick="shiftWeek(1)" aria-label="Settimana successiva">›</button>
+      <button class="cal-month" id="calMonth" onclick="openCal()" aria-label="Apri il calendario"></button>
     </div>
     <div class="week" id="week"></div>
     <div class="day-label" id="dayLabel"></div>
@@ -375,7 +377,7 @@ dialog::backdrop{background:#000b}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='vfit-v1';
-const BUILD='build 8 · lettore interno';
+const BUILD='build 1.0';
 const MEALS=['Colazione','Pranzo','Cena','Spuntini'];
 const DOW=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const GIORNI=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
@@ -443,7 +445,24 @@ function ensureDay(){if(!db.days[cur])db.days[cur]={foods:[],workouts:[]};return
 
 /* ---------- calendario ---------- */
 function setDay(k){cur=k;render()}
-function shiftWeek(n){cur=addDays(cur,7*n);render()}
+function shiftWeek(n){
+ cur=addDays(cur,7*n);render();
+ const w=$('week');w.style.setProperty('--wx',(n>0?24:-24)+'px');w.classList.remove('slide');void w.offsetWidth;w.classList.add('slide');
+}
+/* swipe sulla barra dei giorni: sinistra = settimana dopo, destra = settimana prima */
+(function(){
+ const w=$('week');let s=null,swallow=false;
+ w.addEventListener('pointerdown',e=>{s={x:e.clientX,y:e.clientY,id:e.pointerId,t:Date.now(),done:false}});
+ w.addEventListener('pointermove',e=>{
+  if(!s||s.done||e.pointerId!==s.id)return;
+  const dx=e.clientX-s.x,dy=e.clientY-s.y;
+  if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>12){s=null;return}
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){s.done=true;swallow=true;setTimeout(()=>swallow=false,350);shiftWeek(dx<0?1:-1)}
+ });
+ const end=()=>{s=null};
+ w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
+ w.addEventListener('click',e=>{if(swallow){e.stopPropagation();e.preventDefault()}},true);
+})();
 /* calendario mensile in italiano (settimana da lunedì) */
 let calCur=null;
 function openCal(){const d=parseKey(cur);calCur={y:d.getFullYear(),m:d.getMonth()};renderCal();$('calDialog').showModal()}
@@ -464,7 +483,7 @@ function calPick(k){closeDialog('calDialog');setDay(k)}
 function calToday(){closeDialog('calDialog');setDay(todayKey())}
 function renderCalendar(){
  const ws=weekStart(cur),t=todayKey(),m=parseKey(cur);
- $('calMonth').textContent=MONTHS[m.getMonth()]+' '+m.getFullYear();
+ $('calMonth').textContent=MONTHS[m.getMonth()];
  $('week').innerHTML=Array.from({length:7},(_,i)=>{
   const k=addDays(ws,i),d=parseKey(k),dd=db.days[k],has=dd&&(dd.foods.length||dd.workouts.length);
   return `<button class="day${k===cur?' sel':''}${k===t?' today':''}" onclick="setDay('${k}')"><span>${DOW[i]}</span><b>${d.getDate()}</b><i class="${has?'dot':''}"></i></button>`}).join('');
