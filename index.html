@@ -591,11 +591,17 @@ if(NATIVE&&Capacitor.Plugins&&Capacitor.Plugins.App&&Capacitor.Plugins.App.addLi
   }catch(_){}
  });
 }
+let detectorWhy='';
 function loadDetector(){
  return new Promise(res=>{
   const s=document.createElement('script');s.src='barcode-polyfill.js';
-  s.onload=()=>{try{window.prepareZXingModule&&prepareZXingModule({overrides:{locateFile:(f,pre)=>f.endsWith('.wasm')?f:pre+f},fireImmediately:true})}catch(_){}res('BarcodeDetector' in window)};
-  s.onerror=()=>res(false);document.head.appendChild(s);
+  s.onload=()=>{
+   try{window.prepareZXingModule&&prepareZXingModule({overrides:{locateFile:(f,pre)=>f.endsWith('.wasm')?f:pre+f},fireImmediately:true})}catch(e){detectorWhy='errore avvio: '+String(e&&e.message||e).slice(0,80)}
+   if(!('BarcodeDetector' in window)&&!detectorWhy)detectorWhy='file caricato ma lettore assente';
+   res('BarcodeDetector' in window);
+  };
+  s.onerror=()=>{detectorWhy='file barcode-polyfill.js non presente nell’app';res(false)};
+  document.head.appendChild(s);
  });
 }
 async function startScanner(){
@@ -603,6 +609,10 @@ async function startScanner(){
  if(!('BarcodeDetector' in window)&&NATIVE){
   $('foodStatus').textContent='Avvio del lettore…';
   await loadDetector();
+ }
+ if(!('BarcodeDetector' in window)&&NATIVE&&!window.VFIT_ALLOW_GOOGLE){
+  $('foodStatus').textContent='Lettore interno non disponibile ('+detectorWhy+'). Inserisci il codice a barre nel campo di ricerca.';
+  return;
  }
  if(!('BarcodeDetector' in window)&&NATIVE){
   try{localStorage.setItem('vfit-scan',JSON.stringify({meal:pickCtx.meal,type:pickCtx.type,day:cur}))}catch(_){}
