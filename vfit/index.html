@@ -28,6 +28,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-a
 button.cal-month{background:transparent;color:var(--text);font-weight:700;font-size:16px;text-transform:capitalize;text-align:center;padding:6px 18px;border-radius:10px;width:100%}
 button.cal-month:active{background:var(--panel2)}
 .week{touch-action:pan-y}
+.foot{text-align:center;color:var(--muted);font-size:11.5px;line-height:1.6;padding:6px 12px 28px}
 @keyframes weekIn{from{opacity:0;transform:translateX(var(--wx,24px))}to{opacity:1;transform:none}}
 .week.slide{animation:weekIn .18s ease-out}
 @media (prefers-reduced-motion:reduce){.week.slide{animation:none}}
@@ -220,6 +221,7 @@ dialog::backdrop{background:#000b}
       <input type="file" id="importFile" hidden onchange="importData(this)">
     </div>
   </section>
+  <div class="foot">Vfit non fornisce consigli medici o nutrizionali.<br>Dati alimentari: Open Food Facts (licenza ODbL).<br><span id="buildInfo"></span></div>
 </div>
 
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button class="btn-small" id="toastUndo">Annulla</button></div>
@@ -278,6 +280,21 @@ dialog::backdrop{background:#000b}
 <dialog id="askDialog">
  <div id="askMsg" style="margin-bottom:6px"></div>
  <div class="form-actions"><button class="btn-secondary" id="askNo" onclick="closeDialog('askDialog')">Annulla</button><button class="btn-danger" id="askYes">Elimina</button></div>
+</dialog>
+
+<!-- Promemoria backup -->
+<dialog id="bkDialog">
+ <div id="bkBox" tabindex="-1" autofocus style="outline:none">
+  <div style="font-weight:700;font-size:16px;margin-bottom:6px">Backup dei dati</div>
+  <div id="bkMsg" class="muted" style="font-size:14px;line-height:1.5"></div>
+ </div>
+ <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+  <button style="width:100%;padding:11px 12px;font-size:14px" onclick="bkNow()">Esporta backup</button>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+   <button class="btn-secondary" style="padding:10px 8px" onclick="bkLater()">Più tardi</button>
+   <button class="btn-secondary" style="padding:10px 8px" onclick="bkNever()">Non mostrare più</button>
+  </div>
+ </div>
 </dialog>
 
 <!-- Modifica alimento salvato -->
@@ -503,7 +520,8 @@ function render(){
  progress('kcalFill',t.kcal,gk);
  for(const k of ['carb','protein','fat']){$(k+'Now').textContent=fmt(t[k]);$(k+'Goal').textContent=g[k];progress(k+'Fill',t[k],g[k])}
   renderCalendar();renderMeals();renderWorkout();renderHistory();
- $('backupInfo').textContent=(db.lastBackup?'Ultimo backup: '+fmtDate(db.lastBackup):'Nessun backup ancora esportato.')+' · '+BUILD;
+ $('backupInfo').textContent=db.lastBackup?'Ultimo backup: '+fmtDate(db.lastBackup):'Nessun backup ancora esportato.';
+ $('buildInfo').textContent=BUILD;
  $('miniCal').textContent=int(t.kcal)+' / '+int(gk)+' kcal';
  $('miniFood').textContent=int(t.kcal)+' kcal';
  const nw=d.workouts.length;$('miniTrain').textContent=nw?nw+(nw===1?' esercizio':' esercizi'):'';
@@ -520,6 +538,27 @@ function removeFood(i){ask('Eliminare questo alimento?',()=>{day().foods.splice(
 
 /* ---------- dialog ---------- */
 function closeDialog(id){$(id).close()}
+/* promemoria backup: dopo 30 giorni senza esportare, dopo «Più tardi» riappare dopo 14 giorni; «Non mostrare più» lo disattiva */
+function bkDays(a,b){return Math.round((parseKey(b)-parseKey(a))/86400000)}
+function bkLater(){try{localStorage.setItem('vfit-bk-snooze',todayKey())}catch(_){}closeDialog('bkDialog')}
+function bkNever(){try{localStorage.setItem('vfit-bk-never','1')}catch(_){}closeDialog('bkDialog')}
+function bkNow(){closeDialog('bkDialog');exportData()}
+function bkCheck(){
+ try{
+  if(localStorage.getItem('vfit-bk-never')==='1')return;
+  const t=todayKey();
+  let first=localStorage.getItem('vfit-first');
+  if(!first){localStorage.setItem('vfit-first',t);first=t}
+  const hasData=Object.values(db.days).some(d=>d&&(d.foods.length||d.workouts.length))||db.favorites.length||db.recipes.length||db.templates.length;
+  if(!hasData)return;
+  const ref=db.lastBackup||first,age=bkDays(ref,t);
+  if(age<30)return;
+  const sn=localStorage.getItem('vfit-bk-snooze');
+  if(sn&&bkDays(sn,t)<14)return;
+  $('bkMsg').textContent=db.lastBackup?'Non esporti un backup da '+age+' giorni. Esportalo per non perdere i dati se disinstalli l’app o cambi telefono.':'Non hai ancora esportato nessun backup. Esportalo per non perdere i dati se disinstalli l’app o cambi telefono.';
+  $('bkDialog').showModal();
+ }catch(_){}
+}
 function ask(msg,yes,label){$('askMsg').textContent=msg;$('askNo').hidden=false;$('askYes').textContent=label||'Elimina';$('askYes').className='btn-danger';$('askYes').onclick=()=>{closeDialog('askDialog');yes()};$('askDialog').showModal()}
 function notify(msg){$('askMsg').textContent=msg;$('askNo').hidden=true;$('askYes').textContent='OK';$('askYes').className='';$('askYes').onclick=()=>closeDialog('askDialog');$('askDialog').showModal()}
 $('pickDialog').addEventListener('close',stopScanner);
@@ -569,48 +608,6 @@ function isFav(f){return db.favorites.some(x=>x.name===f.name&&x.kcal===f.kcal&&
 /* ricerca online + scanner */
 let scannerStream=null, scannerActive=false;
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
-async function nativeScan(){
- const st=$('foodStatus'),BS=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.BarcodeScanner;
- if(!BS){st.textContent='Scanner non disponibile (componente non installato nell’app). Inserisci il codice a barre nel campo di ricerca.';return}
- try{
-  const av=await BS.isGoogleBarcodeScannerModuleAvailable();
-  if(!av.available){
-   st.textContent='Preparazione dello scanner (solo la prima volta)…';
-   await new Promise((ok,ko)=>{
-    let h,t=setTimeout(()=>{try{h&&h.remove()}catch(_){}ko(new Error('timeout'))},120000);
-    BS.addListener('googleBarcodeScannerModuleInstallProgress',e=>{
-     if(e.state===4){clearTimeout(t);ok()}else if(e.state===3||e.state===5){clearTimeout(t);ko(new Error('install'))}
-    }).then(x=>{h=x;return BS.installGoogleBarcodeScannerModule()}).catch(ko);
-   });
-  }
-  st.textContent='';
-  const r=await BS.scan();
-  const code=r&&r.barcodes&&r.barcodes[0]&&r.barcodes[0].rawValue;
-  if(code){try{localStorage.removeItem('vfit-scan')}catch(_){}$('foodQuery').value=code;st.textContent='Codice letto: '+code;lookupFood()}else st.textContent='Nessun codice letto. Riprova.';
- }catch(e){
-  const m=String(e&&e.message||e);
-  st.textContent=/cancel/i.test(m)?'':'Scanner non disponibile ('+m.slice(0,160)+'). Inserisci il codice a barre nel campo di ricerca.';
- }
-}
-/* Android può chiudere e riaprire l'app mentre lo scanner è in primo piano: il risultato torna qui */
-function scanFound(code,ctx){
- if(!code)return;
- if(ctx&&ctx.day&&ctx.type!=='recipe')setDay(ctx.day);
- pickCtx={type:ctx&&ctx.type==='recipe'?'recipe':'diary',meal:(ctx&&ctx.meal)||'Pranzo'};
- showPicker('search');
- $('foodQuery').value=code;$('foodStatus').textContent='Codice letto: '+code;lookupFood();
-}
-if(NATIVE&&Capacitor.Plugins&&Capacitor.Plugins.App&&Capacitor.Plugins.App.addListener){
- Capacitor.Plugins.App.addListener('appRestoredResult',e=>{
-  try{
-   if(!e||e.pluginId!=='BarcodeScanner'||e.methodName!=='scan'||!e.success)return;
-   const bc=e.data&&e.data.barcodes&&e.data.barcodes[0];
-   let ctx=null;try{ctx=JSON.parse(localStorage.getItem('vfit-scan')||'null')}catch(_){}
-   localStorage.removeItem('vfit-scan');
-   setTimeout(()=>scanFound(bc&&bc.rawValue,ctx),300);
-  }catch(_){}
- });
-}
 let detectorWhy='';
 function loadDetector(){
  return new Promise(res=>{
@@ -630,13 +627,9 @@ async function startScanner(){
   $('foodStatus').textContent='Avvio del lettore…';
   await loadDetector();
  }
- if(!('BarcodeDetector' in window)&&NATIVE&&!window.VFIT_ALLOW_GOOGLE){
+ if(!('BarcodeDetector' in window)&&NATIVE){
   $('foodStatus').textContent='Lettore interno non disponibile ('+detectorWhy+'). Inserisci il codice a barre nel campo di ricerca.';
   return;
- }
- if(!('BarcodeDetector' in window)&&NATIVE){
-  try{localStorage.setItem('vfit-scan',JSON.stringify({meal:pickCtx.meal,type:pickCtx.type,day:cur}))}catch(_){}
-  nativeScan();return;
  }
  if(!('BarcodeDetector' in window)){$('foodStatus').textContent='Scanner non supportato da questo browser. Inserisci il codice a barre nel campo di ricerca.';return}
  if(!navigator.mediaDevices?.getUserMedia){$('foodStatus').textContent='Fotocamera non disponibile in questo browser.';return}
@@ -1226,5 +1219,6 @@ if(NATIVE&&'serviceWorker' in navigator){
 }else if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
+setTimeout(bkCheck,1500);
 </script>
 </body></html>
