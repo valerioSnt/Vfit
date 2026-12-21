@@ -591,9 +591,23 @@ if(NATIVE&&Capacitor.Plugins&&Capacitor.Plugins.App&&Capacitor.Plugins.App.addLi
   }catch(_){}
  });
 }
+function loadDetector(){
+ return new Promise(res=>{
+  const s=document.createElement('script');s.src='barcode-polyfill.js';
+  s.onload=()=>{try{window.prepareZXingModule&&prepareZXingModule({overrides:{locateFile:(f,pre)=>f.endsWith('.wasm')?f:pre+f},fireImmediately:true})}catch(_){}res('BarcodeDetector' in window)};
+  s.onerror=()=>res(false);document.head.appendChild(s);
+ });
+}
 async function startScanner(){
- if(NATIVE){try{localStorage.setItem('vfit-scan',JSON.stringify({meal:pickCtx.meal,type:pickCtx.type,day:cur}))}catch(_){}nativeScan();return}
  const video=$('scannerVideo');
+ if(!('BarcodeDetector' in window)&&NATIVE){
+  $('foodStatus').textContent='Avvio del lettore…';
+  await loadDetector();
+ }
+ if(!('BarcodeDetector' in window)&&NATIVE){
+  try{localStorage.setItem('vfit-scan',JSON.stringify({meal:pickCtx.meal,type:pickCtx.type,day:cur}))}catch(_){}
+  nativeScan();return;
+ }
  if(!('BarcodeDetector' in window)){$('foodStatus').textContent='Scanner non supportato da questo browser. Inserisci il codice a barre nel campo di ricerca.';return}
  if(!navigator.mediaDevices?.getUserMedia){$('foodStatus').textContent='Fotocamera non disponibile in questo browser.';return}
  try{
@@ -601,7 +615,13 @@ async function startScanner(){
   scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   video.srcObject=scannerStream;video.style.display='block';await video.play();scannerActive=true;
   $('foodStatus').textContent='Inquadra il codice a barre…';
-  const scan=async()=>{if(!scannerActive)return;try{const codes=await detector.detect(video);if(codes.length){$('foodQuery').value=codes[0].rawValue;stopScanner();lookupFood();return}}catch(e){}requestAnimationFrame(scan)};
+  let fails=0;
+  const scan=async()=>{
+   if(!scannerActive)return;
+   try{const codes=await detector.detect(video);fails=0;if(codes.length){$('foodQuery').value=codes[0].rawValue;stopScanner();$('foodStatus').textContent='Codice letto: '+codes[0].rawValue;lookupFood();return}}
+   catch(e){if(++fails===15)$('foodStatus').textContent='Il lettore non riesce a funzionare ('+String(e&&e.message||e).slice(0,100)+'). Inserisci il codice a barre nel campo di ricerca.'}
+   setTimeout(()=>requestAnimationFrame(scan),NATIVE?120:0);
+  };
   requestAnimationFrame(scan);
  }catch(e){stopScanner();$('foodStatus').textContent='Impossibile accedere alla fotocamera. Controlla i permessi del browser.'}
 }
