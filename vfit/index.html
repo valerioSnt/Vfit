@@ -375,6 +375,7 @@ dialog::backdrop{background:#000b}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='vfit-v1';
+const BUILD='build 8 · lettore interno';
 const MEALS=['Colazione','Pranzo','Cena','Spuntini'];
 const DOW=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const GIORNI=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
@@ -483,7 +484,7 @@ function render(){
  progress('kcalFill',t.kcal,gk);
  for(const k of ['carb','protein','fat']){$(k+'Now').textContent=fmt(t[k]);$(k+'Goal').textContent=g[k];progress(k+'Fill',t[k],g[k])}
   renderCalendar();renderMeals();renderWorkout();renderHistory();
- $('backupInfo').textContent=db.lastBackup?'Ultimo backup: '+fmtDate(db.lastBackup):'Nessun backup ancora esportato.';
+ $('backupInfo').textContent=(db.lastBackup?'Ultimo backup: '+fmtDate(db.lastBackup):'Nessun backup ancora esportato.')+' · '+BUILD;
  $('miniCal').textContent=int(t.kcal)+' / '+int(gk)+' kcal';
  $('miniFood').textContent=int(t.kcal)+' kcal';
  const nw=d.workouts.length;$('miniTrain').textContent=nw?nw+(nw===1?' esercizio':' esercizi'):'';
@@ -551,7 +552,7 @@ let scannerStream=null, scannerActive=false;
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 async function nativeScan(){
  const st=$('foodStatus'),BS=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.BarcodeScanner;
- if(!BS){st.textContent='Scanner non disponibile. Inserisci il codice a barre nel campo di ricerca.';return}
+ if(!BS){st.textContent='Scanner non disponibile (componente non installato nell’app). Inserisci il codice a barre nel campo di ricerca.';return}
  try{
   const av=await BS.isGoogleBarcodeScannerModuleAvailable();
   if(!av.available){
@@ -564,17 +565,60 @@ async function nativeScan(){
    });
   }
   st.textContent='';
-  const r=await BS.scan({formats:['Ean13','Ean8','UpcA','UpcE']});
+  const r=await BS.scan();
   const code=r&&r.barcodes&&r.barcodes[0]&&r.barcodes[0].rawValue;
-  if(code){$('foodQuery').value=code;lookupFood()}
+  if(code){try{localStorage.removeItem('vfit-scan')}catch(_){}$('foodQuery').value=code;st.textContent='Codice letto: '+code;lookupFood()}else st.textContent='Nessun codice letto. Riprova.';
  }catch(e){
   const m=String(e&&e.message||e);
-  st.textContent=/cancel/i.test(m)?'':'Scanner non disponibile in questo momento. Inserisci il codice a barre nel campo di ricerca.';
+  st.textContent=/cancel/i.test(m)?'':'Scanner non disponibile ('+m.slice(0,160)+'). Inserisci il codice a barre nel campo di ricerca.';
  }
 }
+/* Android può chiudere e riaprire l'app mentre lo scanner è in primo piano: il risultato torna qui */
+function scanFound(code,ctx){
+ if(!code)return;
+ if(ctx&&ctx.day&&ctx.type!=='recipe')setDay(ctx.day);
+ pickCtx={type:ctx&&ctx.type==='recipe'?'recipe':'diary',meal:(ctx&&ctx.meal)||'Pranzo'};
+ showPicker('search');
+ $('foodQuery').value=code;$('foodStatus').textContent='Codice letto: '+code;lookupFood();
+}
+if(NATIVE&&Capacitor.Plugins&&Capacitor.Plugins.App&&Capacitor.Plugins.App.addListener){
+ Capacitor.Plugins.App.addListener('appRestoredResult',e=>{
+  try{
+   if(!e||e.pluginId!=='BarcodeScanner'||e.methodName!=='scan'||!e.success)return;
+   const bc=e.data&&e.data.barcodes&&e.data.barcodes[0];
+   let ctx=null;try{ctx=JSON.parse(localStorage.getItem('vfit-scan')||'null')}catch(_){}
+   localStorage.removeItem('vfit-scan');
+   setTimeout(()=>scanFound(bc&&bc.rawValue,ctx),300);
+  }catch(_){}
+ });
+}
+let detectorWhy='';
+function loadDetector(){
+ return new Promise(res=>{
+  const s=document.createElement('script');s.src='barcode-polyfill.js';
+  s.onload=()=>{
+   try{window.prepareZXingModule&&prepareZXingModule({overrides:{locateFile:(f,pre)=>f.endsWith('.wasm')?f:pre+f},fireImmediately:true})}catch(e){detectorWhy='errore avvio: '+String(e&&e.message||e).slice(0,80)}
+   if(!('BarcodeDetector' in window)&&!detectorWhy)detectorWhy='file caricato ma lettore assente';
+   res('BarcodeDetector' in window);
+  };
+  s.onerror=()=>{detectorWhy='file barcode-polyfill.js non presente nell’app';res(false)};
+  document.head.appendChild(s);
+ });
+}
 async function startScanner(){
- if(NATIVE){nativeScan();return}
  const video=$('scannerVideo');
+ if(!('BarcodeDetector' in window)&&NATIVE){
+  $('foodStatus').textContent='Avvio del lettore…';
+  await loadDetector();
+ }
+ if(!('BarcodeDetector' in window)&&NATIVE&&!window.VFIT_ALLOW_GOOGLE){
+  $('foodStatus').textContent='Lettore interno non disponibile ('+detectorWhy+'). Inserisci il codice a barre nel campo di ricerca.';
+  return;
+ }
+ if(!('BarcodeDetector' in window)&&NATIVE){
+  try{localStorage.setItem('vfit-scan',JSON.stringify({meal:pickCtx.meal,type:pickCtx.type,day:cur}))}catch(_){}
+  nativeScan();return;
+ }
  if(!('BarcodeDetector' in window)){$('foodStatus').textContent='Scanner non supportato da questo browser. Inserisci il codice a barre nel campo di ricerca.';return}
  if(!navigator.mediaDevices?.getUserMedia){$('foodStatus').textContent='Fotocamera non disponibile in questo browser.';return}
  try{
@@ -582,7 +626,13 @@ async function startScanner(){
   scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   video.srcObject=scannerStream;video.style.display='block';await video.play();scannerActive=true;
   $('foodStatus').textContent='Inquadra il codice a barre…';
-  const scan=async()=>{if(!scannerActive)return;try{const codes=await detector.detect(video);if(codes.length){$('foodQuery').value=codes[0].rawValue;stopScanner();lookupFood();return}}catch(e){}requestAnimationFrame(scan)};
+  let fails=0;
+  const scan=async()=>{
+   if(!scannerActive)return;
+   try{const codes=await detector.detect(video);fails=0;if(codes.length){$('foodQuery').value=codes[0].rawValue;stopScanner();$('foodStatus').textContent='Codice letto: '+codes[0].rawValue;lookupFood();return}}
+   catch(e){if(++fails===15)$('foodStatus').textContent='Il lettore non riesce a funzionare ('+String(e&&e.message||e).slice(0,100)+'). Inserisci il codice a barre nel campo di ricerca.'}
+   setTimeout(()=>requestAnimationFrame(scan),NATIVE?120:0);
+  };
   requestAnimationFrame(scan);
  }catch(e){stopScanner();$('foodStatus').textContent='Impossibile accedere alla fotocamera. Controlla i permessi del browser.'}
 }
@@ -593,9 +643,9 @@ async function lookupFood(){
  try{
   const url=/^\d{8,14}$/.test(q)?`https://world.openfoodfacts.org/api/v2/product/${q}.json`:`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12`;
   const r=await fetch(url),data=await r.json();
-  let products=(data.products||(data.product?[data.product]:[])).filter(p=>p.product_name&&p.nutriments);
+  let products=(data.products||(data.product?[data.product]:[])).map(p=>({...p,product_name:p.product_name||p.product_name_it||p.generic_name_it||p.generic_name||''})).filter(p=>p.product_name&&p.nutriments);
   lastResults=products.slice(0,12).map(p=>{const n=p.nutriments;return{name:p.product_name,brand:p.brands||'',kcal:Number(n['energy-kcal_100g']??(n['energy-kj_100g']?n['energy-kj_100g']/4.184:0))||0,protein:Number(n.proteins_100g)||0,carb:Number(n.carbohydrates_100g)||0,fat:Number(n.fat_100g)||0}});
-  if(!lastResults.length){out.innerHTML='<div class="empty">Nessun risultato. Puoi inserirlo manualmente.</div>';return}
+  if(!lastResults.length){out.innerHTML='<div class="empty">'+(/^\d{8,14}$/.test(q)?'Codice '+esc(q)+' non trovato nel database di Open Food Facts (oppure senza valori nutrizionali). Puoi inserirlo manualmente.':'Nessun risultato. Puoi inserirlo manualmente.')+'</div>';return}
   out.innerHTML=lastResults.map((p,i)=>`<div class="food-row"><div class="fr-main" onclick="pickResult(${i})"><b>${esc(p.name)}</b><div class="sub">${p.brand?esc(p.brand)+'<br>':''}${mline(100,p.carb,p.protein,p.fat,p.kcal)}</div></div></div>`).join('');
  }catch(e){out.innerHTML='<div class="empty">Ricerca non riuscita. Controlla la connessione oppure inserisci i dati manualmente.</div>'}
 }
@@ -1145,7 +1195,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();
 applyUi();render();timerLoop();timerRender();
 
 /* ---------- uso offline (service worker) ---------- */
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+/* nell'app Android i file sono già dentro l'app: niente service worker, e si eliminano copie vecchie */
+if(NATIVE&&'serviceWorker' in navigator){
+ navigator.serviceWorker.getRegistrations().then(async rs=>{
+  let had=rs.length>0;
+  for(const r of rs)await r.unregister();
+  if(window.caches){for(const k of await caches.keys()){had=true;await caches.delete(k)}}
+  let done=false;try{done=sessionStorage.getItem('vfit-sw-clean')==='1'}catch(_){}
+  if(had&&!done){try{sessionStorage.setItem('vfit-sw-clean','1')}catch(_){}location.reload()}
+ }).catch(()=>{});
+}else if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
